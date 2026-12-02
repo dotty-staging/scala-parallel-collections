@@ -120,16 +120,16 @@ class MiscTest {
 
   @Test
   def si6467: Unit = {
-    assertEquals(List(1, 2, 3, 4).foldLeft(new java.lang.StringBuffer)(_ append _).toString, "1234")
-    assertEquals(List(1, 2, 3, 4).par.aggregate(new java.lang.StringBuffer)(_ append _, _ append _).toString, "1234")
-    assertEquals(Seq(0 until 100: _*).foldLeft(new java.lang.StringBuffer)(_ append _).toString, (0 until 100).mkString)
-    assertEquals(Seq(0 until 100: _*).par.aggregate(new java.lang.StringBuffer)(_ append _, _ append _).toString, (0 until 100).mkString)
+    assertEquals(List(1, 2, 3, 4).foldLeft(new java.lang.StringBuffer)(_.append(_)).toString, "1234")
+    assertEquals(List(1, 2, 3, 4).par.aggregate(new java.lang.StringBuffer)(_.append(_), _.append(_)).toString, "1234")
+    assertEquals(Seq(0 until 100: _*).foldLeft(new java.lang.StringBuffer)(_.append(_)).toString, (0 until 100).mkString)
+    assertEquals(Seq(0 until 100: _*).par.aggregate(new java.lang.StringBuffer)(_.append(_), _.append(_)).toString, (0 until 100).mkString)
   }
 
   @Test
   def si6908: Unit = {
     val set = collection.mutable.Set("1", null, "3").par
-    assert( set exists (_ eq null) )
+    assert( set.exists(_ eq null) )
   }
 
   @Test
@@ -145,7 +145,7 @@ class MiscTest {
   @Test
   def si8955: Unit = {
     def test(): Unit =
-      scala.collection.parallel.immutable.ParSet[Int]((1 to 10000): _*) foreach (x => ()) // hangs non deterministically
+      scala.collection.parallel.immutable.ParSet[Int]((1 to 10000): _*).foreach(x => ()) // hangs non deterministically
     for (i <- 1 to 2000) test()
   }
 

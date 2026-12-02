@@ -55,7 +55,7 @@ self =>
   override def equals(that: Any): Boolean = that match {
     case that: ParMap[b, ?] =>
       (this eq that) ||
-        (that canEqual this) &&
+        that.canEqual(this) &&
           (this.size == that.size) && {
           try {
             this forall {
@@ -251,7 +251,7 @@ self =>
         val othtask = new other.Copy(cfactory, other.splitter)
         tasksupport.executeAndWaitResult(othtask)
       }
-      val task = (copythis parallel copythat) { _ combine _ } mapResult {
+      val task = (copythis.parallel(copythat)) { _.combine(_) } mapResult {
         _.resultWithTaskSupport
       }
       tasksupport.executeAndWaitResult(task)
@@ -263,7 +263,7 @@ self =>
         cb ++= that
         cb
       }
-      tasksupport.executeAndWaitResult((copythis parallel copythat) { _ combine _ } mapResult { _.resultWithTaskSupport })
+      tasksupport.executeAndWaitResult((copythis.parallel(copythat)) { _.combine(_) } mapResult { _.resultWithTaskSupport })
   }
 
   /** Alias for `concat` */

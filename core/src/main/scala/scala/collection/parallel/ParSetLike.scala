@@ -45,8 +45,8 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     *  @return  a new set consisting of all elements that are both in this
     *  set and in the given set `that`.
     */
-  def intersect(that: ParSet[T]): Repr = this filter that
-  def intersect(that: Set[T]): Repr = this filter that
+  def intersect(that: ParSet[T]): Repr = this.filter(that)
+  def intersect(that: Set[T]): Repr = this.filter(that)
 
   /** Computes the intersection between this set and another set.
     *
@@ -55,8 +55,8 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     *  @return  a new set consisting of all elements that are both in this
     *  set and in the given set `that`.
     */
-  def &(that: ParSet[T]): Repr = this intersect that
-  def &(that: Set[T]): Repr = this intersect that
+  def &(that: ParSet[T]): Repr = this.intersect(that)
+  def &(that: Set[T]): Repr = this.intersect(that)
 
   /** Computes the union between this set and another set.
     *
@@ -65,8 +65,8 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     *  @return  a new set consisting of all elements that are in this
     *  set or in the given set `that`.
     */
-  def | (that: ParSet[T]): Repr = this union that
-  def | (that: Set[T]): Repr = this union that
+  def | (that: ParSet[T]): Repr = this.union(that)
+  def | (that: Set[T]): Repr = this.union(that)
 
   /** The difference of this set and another set.
     *
@@ -75,8 +75,8 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     *  @return     a set containing those elements of this
     *              set that are not also contained in the given set `that`.
     */
-  def &~(that: ParSet[T]): Repr = this diff that
-  def &~(that: Set[T]): Repr = this diff that
+  def &~(that: ParSet[T]): Repr = this.diff(that)
+  def &~(that: Set[T]): Repr = this.diff(that)
 
   /** Tests whether this set is a subset of another set.
     *
@@ -99,9 +99,9 @@ extends ParIterableLike[T, CC, Repr, Sequential]
   override def equals(that: Any): Boolean = that match {
     case that: ParSet[?] =>
       (this eq that) ||
-        (that canEqual this) &&
+        that.canEqual(this) &&
           (this.size == that.size) &&
-          (try this subsetOf that.asInstanceOf[ParSet[T]]
+          (try this.subsetOf(that.asInstanceOf[ParSet[T]])
           catch { case ex: ClassCastException => false })
     case _ =>
       false

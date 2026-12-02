@@ -508,7 +508,7 @@ extends IterableOnce[T @uncheckedVariance]
    *  @return        true if `p` holds for all elements, false otherwise
    */
   def forall(p: T => Boolean): Boolean = {
-    tasksupport.executeAndWaitResult(new Forall(p, splitter assign new DefaultSignalling with VolatileAbort))
+    tasksupport.executeAndWaitResult(new Forall(p, splitter.assign(new DefaultSignalling with VolatileAbort)))
   }
 
   /** Tests whether a predicate holds for some element of this $coll.
@@ -519,7 +519,7 @@ extends IterableOnce[T @uncheckedVariance]
    *  @return        true if `p` holds for some element, false otherwise
    */
   def exists(p: T => Boolean): Boolean = {
-    tasksupport.executeAndWaitResult(new Exists(p, splitter assign new DefaultSignalling with VolatileAbort))
+    tasksupport.executeAndWaitResult(new Exists(p, splitter.assign(new DefaultSignalling with VolatileAbort)))
   }
 
   /** Finds some element in the collection for which the predicate holds, if such
@@ -534,7 +534,7 @@ extends IterableOnce[T @uncheckedVariance]
    *  @return         an option value with the element if such an element exists, or `None` otherwise
    */
   def find(p: T => Boolean): Option[T] = {
-    tasksupport.executeAndWaitResult(new Find(p, splitter assign new DefaultSignalling with VolatileAbort))
+    tasksupport.executeAndWaitResult(new Find(p, splitter.assign(new DefaultSignalling with VolatileAbort)))
   }
 
   /** Creates a combiner factory. Each combiner factory instance is used
@@ -601,7 +601,7 @@ extends IterableOnce[T @uncheckedVariance]
         val othtask = new other.Copy(cfactory, other.splitter)
         tasksupport.executeAndWaitResult(othtask)
       }
-      val task = (copythis parallel copythat) { _ combine _ }
+      val task = (copythis.parallel(copythat)) { _.combine(_) }
       tasksupport.executeAndWaitResult(task).resultWithTaskSupport
     case _ =>
       // println("case parallel builder, `that` not parallel")
@@ -611,7 +611,7 @@ extends IterableOnce[T @uncheckedVariance]
         cb ++= that
         cb
       }
-      tasksupport.executeAndWaitResult((copythis parallel copythat) { _ combine _ }).resultWithTaskSupport
+      tasksupport.executeAndWaitResult((copythis.parallel(copythat)) { _.combine(_) }).resultWithTaskSupport
   }
 
   def partition(pred: T => Boolean): (Repr, Repr) = {
@@ -652,7 +652,7 @@ extends IterableOnce[T @uncheckedVariance]
   }
 
   private def drop_sequential(n: Int) = {
-    val it = splitter drop n
+    val it = splitter.drop(n)
     val cb = newCombiner
     cb.sizeHint(size - n)
     while (it.hasNext) cb += it.next()
@@ -669,7 +669,7 @@ extends IterableOnce[T @uncheckedVariance]
   private def slice_sequential(from: Int, until: Int): Repr = {
     val cb = newCombiner
     var left = until - from
-    val it = splitter drop from
+    val it = splitter.drop(from)
     while (left > 0) {
       cb += it.next()
       left -= 1
@@ -718,7 +718,7 @@ extends IterableOnce[T @uncheckedVariance]
     } else {
       val cntx = new DefaultSignalling with AtomicIndexFlag
       cntx.setIndexFlag(Int.MaxValue)
-      val result = tasksupport.executeAndWaitResult(new TakeWhile(0, pred, combinerFactory, splitter assign cntx))
+      val result = tasksupport.executeAndWaitResult(new TakeWhile(0, pred, combinerFactory, splitter.assign(cntx)))
       result._1.resultWithTaskSupport
     }
   }
@@ -738,7 +738,7 @@ extends IterableOnce[T @uncheckedVariance]
       val (xs, ys) = toSeq.span(pred)
       val copyxs = new Copy(combinerFactory, xs.splitter)
       val copyys = new Copy(combinerFactory, ys.splitter)
-      val copyall = (copyxs parallel copyys) {
+      val copyall = (copyxs.parallel(copyys)) {
         (xr, yr) => (xr, yr)
       }
       val result = tasksupport.executeAndWaitResult(copyall)
@@ -746,7 +746,7 @@ extends IterableOnce[T @uncheckedVariance]
     } else {
       val cntx = new DefaultSignalling with AtomicIndexFlag
       cntx.setIndexFlag(Int.MaxValue)
-      val result = tasksupport.executeAndWaitResult(new Span(0, pred, combinerFactory, combinerFactory, splitter assign cntx))
+      val result = tasksupport.executeAndWaitResult(new Span(0, pred, combinerFactory, combinerFactory, splitter.assign(cntx)))
       (result._1.resultWithTaskSupport, result._2.resultWithTaskSupport)
     }
   }
@@ -765,7 +765,7 @@ extends IterableOnce[T @uncheckedVariance]
     val cntx = new DefaultSignalling with AtomicIndexFlag
     cntx.setIndexFlag(Int.MaxValue)
     tasksupport.executeAndWaitResult(
-      new Span(0, pred, combinerFactory, combinerFactory, splitter assign cntx))._2.resultWithTaskSupport
+      new Span(0, pred, combinerFactory, combinerFactory, splitter.assign(cntx)))._2.resultWithTaskSupport
   }
 
   def copyToArray[U >: T](xs: Array[U]): Unit = copyToArray(xs, 0)
@@ -798,7 +798,7 @@ extends IterableOnce[T @uncheckedVariance]
     *  @return        A new collection of type $Coll containing pairs consisting of all elements of this
     *                 $coll paired with their index. Indices start at 0.
     */
-  def zipWithIndex[U >: T]: CC[(U, Int)] = this zip immutable.ParRange(0, size, 1, inclusive = false)
+  def zipWithIndex[U >: T]: CC[(U, Int)] = this.zip(immutable.ParRange(0, size, 1, inclusive = false))
 
   def zipAll[S, U >: T](that: ParIterable[S], thisElem: U, thatElem: S): CC[(U, S)] = {
     val thatseq = that.toSeq
@@ -887,7 +887,7 @@ extends IterableOnce[T @uncheckedVariance]
       st.signalAbort()
     }
     protected def mergeSubtasks(): Unit = {
-      ft mergeThrowables st
+      ft.mergeThrowables(st)
       if (throwable eq null) result = combineResults(ft.result, st.result)
     }
     override def requiresStrictSplitters = ft.requiresStrictSplitters || st.requiresStrictSplitters
@@ -1019,7 +1019,7 @@ extends IterableOnce[T @uncheckedVariance]
     @volatile var result: Combiner[S, That] = null
     def leaf(prev: Option[Combiner[S, That]]) = result = pit.map2combiner(f, reuse(prev, cbf()))
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new Map(f, cbf, p)
-    override def merge(that: Map[S, That]) = result = result combine that.result
+    override def merge(that: Map[S, That]) = result = result.combine(that.result)
   }
 
   protected[this] class Collect[S, That]
@@ -1028,7 +1028,7 @@ extends IterableOnce[T @uncheckedVariance]
     @volatile var result: Combiner[S, That] = null
     def leaf(prev: Option[Combiner[S, That]]) = result = pit.collect2combiner[S, That](pf, pbf())
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new Collect(pf, pbf, p)
-    override def merge(that: Collect[S, That]) = result = result combine that.result
+    override def merge(that: Collect[S, That]) = result = result.combine(that.result)
   }
 
   protected[this] class FlatMap[S, That]
@@ -1039,7 +1039,7 @@ extends IterableOnce[T @uncheckedVariance]
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new FlatMap(f, pbf, p)
     override def merge(that: FlatMap[S, That]) = {
       //debuglog("merging " + result + " and " + that.result)
-      result = result combine that.result
+      result = result.combine(that.result)
       //debuglog("merged into " + result)
     }
   }
@@ -1075,7 +1075,7 @@ extends IterableOnce[T @uncheckedVariance]
       result = pit.filter2combiner(pred, reuse(prev, cbf()))
     }
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new Filter(pred, cbf, p)
-    override def merge(that: Filter[U, This]) = result = result combine that.result
+    override def merge(that: Filter[U, This]) = result = result.combine(that.result)
   }
 
   protected[this] class FilterNot[U >: T, This >: Repr](pred: T => Boolean, cbf: CombinerFactory[U, This], protected[this] val pit: IterableSplitter[T @uncheckedVariance])
@@ -1085,7 +1085,7 @@ extends IterableOnce[T @uncheckedVariance]
       result = pit.filterNot2combiner(pred, reuse(prev, cbf()))
     }
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new FilterNot(pred, cbf, p)
-    override def merge(that: FilterNot[U, This]) = result = result combine that.result
+    override def merge(that: FilterNot[U, This]) = result = result.combine(that.result)
   }
 
   protected class Copy[U >: T, That](cfactory: CombinerFactory[U, That], protected[this] val pit: IterableSplitter[T @uncheckedVariance])
@@ -1093,7 +1093,7 @@ extends IterableOnce[T @uncheckedVariance]
     @volatile var result: Combiner[U, That] = null
     def leaf(prev: Option[Combiner[U, That]]) = result = pit.copy2builder[U, That, Combiner[U, That]](reuse(prev, cfactory()))
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new Copy[U, That](cfactory, p)
-    override def merge(that: Copy[U, That]) = result = result combine that.result
+    override def merge(that: Copy[U, That]) = result = result.combine(that.result)
   }
 
   protected[this] class Partition[U >: T, This >: Repr]
@@ -1102,7 +1102,7 @@ extends IterableOnce[T @uncheckedVariance]
     @volatile var result: (Combiner[U, This], Combiner[U, This]) = null
     def leaf(prev: Option[(Combiner[U, This], Combiner[U, This])]) = result = pit.partition2combiners(pred, reuse(prev.map(_._1), cbfTrue()), reuse(prev.map(_._2), cbfFalse()))
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new Partition(pred, cbfTrue, cbfFalse, p)
-    override def merge(that: Partition[U, This]) = result = (result._1 combine that.result._1, result._2 combine that.result._2)
+    override def merge(that: Partition[U, This]) = result = (result._1.combine(that.result._1), result._2.combine(that.result._2))
   }
 
   protected[this] class GroupBy[K, U >: T](
@@ -1124,7 +1124,7 @@ extends IterableOnce[T @uncheckedVariance]
     override def merge(that: GroupBy[K, U]) = {
       // note: this works because we know that a HashMapCombiner doesn't merge same keys until evaluation
       // --> we know we're not dropping any mappings
-      result = (result combine that.result).asInstanceOf[HashMapCombiner[K, U]]
+      result = result.combine(that.result).asInstanceOf[HashMapCombiner[K, U]]
     }
   }
 
@@ -1144,7 +1144,7 @@ extends IterableOnce[T @uncheckedVariance]
         else new Take(n - untilp, cbf, p)
       }
     }
-    override def merge(that: Take[U, This]) = result = result combine that.result
+    override def merge(that: Take[U, This]) = result = result.combine(that.result)
     override def requiresStrictSplitters = true
   }
 
@@ -1162,7 +1162,7 @@ extends IterableOnce[T @uncheckedVariance]
         else new Drop(n - withp + p.remaining, cbf, p)
       }
     }
-    override def merge(that: Drop[U, This]) = result = result combine that.result
+    override def merge(that: Drop[U, This]) = result = result.combine(that.result)
     override def requiresStrictSplitters = true
   }
 
@@ -1181,7 +1181,7 @@ extends IterableOnce[T @uncheckedVariance]
         new Slice(f, u, cbf, p)
       }
     }
-    override def merge(that: Slice[U, This]) = result = result combine that.result
+    override def merge(that: Slice[U, This]) = result = result.combine(that.result)
     override def requiresStrictSplitters = true
   }
 
@@ -1196,7 +1196,7 @@ extends IterableOnce[T @uncheckedVariance]
       val sizes = pits.scanLeft(0)(_ + _.remaining)
       for ((p, untilp) <- pits zip sizes) yield new SplitAt((at max untilp min (untilp + p.remaining)) - untilp, cbfBefore, cbfAfter, p)
     }
-    override def merge(that: SplitAt[U, This]) = result = (result._1 combine that.result._1, result._2 combine that.result._2)
+    override def merge(that: SplitAt[U, This]) = result = (result._1.combine(that.result._1), result._2.combine(that.result._2))
     override def requiresStrictSplitters = true
   }
 
@@ -1214,7 +1214,7 @@ extends IterableOnce[T @uncheckedVariance]
       for ((p, untilp) <- pits zip pits.scanLeft(0)(_ + _.remaining)) yield new TakeWhile(pos + untilp, pred, cbf, p)
     }
     override def merge(that: TakeWhile[U, This]) = if (result._2) {
-      result = (result._1 combine that.result._1, that.result._2)
+      result = (result._1.combine(that.result._1), that.result._2)
     }
     override def requiresStrictSplitters = true
   }
@@ -1239,9 +1239,9 @@ extends IterableOnce[T @uncheckedVariance]
       for ((p, untilp) <- pits zip pits.scanLeft(0)(_ + _.remaining)) yield new Span(pos + untilp, pred, cbfBefore, cbfAfter, p)
     }
     override def merge(that: Span[U, This]) = result = if (result._2.size == 0) {
-      (result._1 combine that.result._1, that.result._2)
+      (result._1.combine(that.result._1), that.result._2)
     } else {
-      (result._1, result._2 combine that.result._1 combine that.result._2)
+      (result._1, result._2.combine(that.result._1).combine(that.result._2))
     }
     override def requiresStrictSplitters = true
   }
@@ -1257,7 +1257,7 @@ extends IterableOnce[T @uncheckedVariance]
       val opits = othpit.psplitWithSignalling(sizes: _*)
       (pits zip opits) map { p => new Zip(pbf, p._1, p._2) }
     }
-    override def merge(that: Zip[U, S, That]) = result = result combine that.result
+    override def merge(that: Zip[U, S, That]) = result = result.combine(that.result)
     override def requiresStrictSplitters = true
   }
 
@@ -1280,7 +1280,7 @@ extends IterableOnce[T @uncheckedVariance]
         new ZipAll(diff, thiselem, thatelem, pbf, immutable.repetition(thiselem, diff).splitter.asInstanceOf[IterableSplitter[T]], opits(1))
       )
     }
-    override def merge(that: ZipAll[U, S, That]) = result = result combine that.result
+    override def merge(that: ZipAll[U, S, That]) = result = result.combine(that.result)
     override def requiresStrictSplitters = true
   }
 
@@ -1307,7 +1307,7 @@ extends IterableOnce[T @uncheckedVariance]
       while (pit.hasNext) result += pit.next()
     }
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new ToParCollection[U, That](cbf, p)
-    override def merge(that: ToParCollection[U, That]) = result = result combine that.result
+    override def merge(that: ToParCollection[U, That]) = result = result.combine(that.result)
   }
 
   protected[this] class ToParMap[K, V, That](cbf: CombinerFactory[(K, V), That], protected[this] val pit: IterableSplitter[T @uncheckedVariance])(implicit ev: T <:< (K, V))
@@ -1318,7 +1318,7 @@ extends IterableOnce[T @uncheckedVariance]
       while (pit.hasNext) result += pit.next()
     }
     protected[this] def newSubtask(p: IterableSplitter[T @uncheckedVariance]) = new ToParMap[K, V, That](cbf, p)(ev)
-    override def merge(that: ToParMap[K, V, That]) = result = result combine that.result
+    override def merge(that: ToParMap[K, V, That]) = result = result.combine(that.result)
   }
 
   protected[this] class CreateScanTree[U >: T](from: Int, len: Int, z: U, op: (U, U) => U, protected[this] val pit: IterableSplitter[T @uncheckedVariance])
@@ -1388,7 +1388,7 @@ extends IterableOnce[T @uncheckedVariance]
       case ScanNode(_, _) => true
       case ScanLeaf(_, _, _, _, _, _) => false
     }
-    override def merge(that: FromScanTree[U, That]) = result = result combine that.result
+    override def merge(that: FromScanTree[U, That]) = result = result.combine(that.result)
   }
 
   /* scan tree */

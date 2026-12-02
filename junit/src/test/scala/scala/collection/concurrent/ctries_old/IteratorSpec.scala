@@ -25,7 +25,7 @@ class IteratorSpec extends Spec {
       val ct = new TrieMap
       val it = ct.iterator
 
-      it.hasNext shouldEqual (false)
+      it.hasNext.shouldEqual(false)
       evaluating { it.next() }.shouldProduce[NoSuchElementException]()
     }
 
@@ -40,10 +40,10 @@ class IteratorSpec extends Spec {
         tracker += it.next()
       }
 
-      it.hasNext shouldEqual (false)
+      it.hasNext.shouldEqual(false)
       evaluating { it.next() }.shouldProduce[NoSuchElementException]()
-      tracker.size shouldEqual (sz)
-      tracker shouldEqual (ct)
+      tracker.size.shouldEqual(sz)
+      tracker.shouldEqual(ct)
     }
 
     "work for a 1 element trie" in {
@@ -105,10 +105,10 @@ class IteratorSpec extends Spec {
         tracker += it.next()
       }
 
-      it.hasNext shouldEqual (false)
+      it.hasNext.shouldEqual(false)
       evaluating { it.next() }.shouldProduce[NoSuchElementException]()
-      tracker.size shouldEqual (sz)
-      tracker shouldEqual (ct)
+      tracker.size.shouldEqual(sz)
+      tracker.shouldEqual(ct)
     }
 
     "work for colliding hashcodes, 2 element trie" in {
@@ -292,7 +292,7 @@ class IteratorSpec extends Spec {
       for (_ <- 0 until (sz / 2)) it.next()
       val dupit = it.dup
 
-      it.toList shouldEqual dupit.toList
+      it.toList.shouldEqual(dupit.toList)
     }
 
   }
