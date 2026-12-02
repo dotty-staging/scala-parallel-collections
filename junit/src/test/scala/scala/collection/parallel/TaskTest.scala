@@ -68,7 +68,7 @@ class TaskTest {
 
     def listed(n: Int) = List.fill(n)(new Special)
     val specials = listed(1000).par
-    assertThrows[SpecialControl](_ eq SpecialExcept)(specials.reduce(_ add _))
+    assertThrows[SpecialControl](_ eq SpecialExcept)(specials.reduce(_.add(_)))
   }
 }
 object TestSupport {

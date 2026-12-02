@@ -544,7 +544,7 @@ self =>
           reverse2combiner_quick(targetarr, arr, 0, i, until)
           pac.buff.size = pac.buff.size + sz
           pac.buff.lastPtr.size = sz
-        } otherwise super.reverse2combiner(cb)
+        }.otherwise(super.reverse2combiner(cb))
       }
       cb
     }

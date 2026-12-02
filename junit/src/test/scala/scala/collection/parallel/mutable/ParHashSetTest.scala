@@ -28,14 +28,14 @@ class ParHashSetTest {
     val h2 = new ParHashSet[String]
     h2 += null
     for (i <- 0 until 20) h2 +=  "" + i
-    assertTrue(h2 contains null)
+    assertTrue(h2.contains(null))
     for (i <- 0 until 20) assertTrue(h2.contains("" + i))
     for (i <- 20 until 40) assertFalse(h2.contains("" + i))
     assertEquals((0 until 20).map("" + _).toList.sorted.mkString(",") + ",null", h2.toList.map("" + _).sorted.mkString(","))
 
     h2 -= null
     h2 -= "" + 0
-    assertFalse(h2 contains null)
+    assertFalse(h2.contains(null))
     assertEquals((1 until 20).map("" + _).toList.sorted.mkString(","), h2.toList.map("" + _).sorted.mkString(","))
   }
 }

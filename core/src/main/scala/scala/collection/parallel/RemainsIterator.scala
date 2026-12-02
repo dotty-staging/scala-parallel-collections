@@ -462,8 +462,8 @@ self =>
     def hasNext = self.hasNext
     def next() = f(self.next())
     def remaining = self.remaining
-    def dup: IterableSplitter[S] = self.dup map f
-    def split: Seq[IterableSplitter[S]] = self.split.map { _ map f }
+    def dup: IterableSplitter[S] = self.dup.map(f)
+    def split: Seq[IterableSplitter[S]] = self.split.map { _.map(f) }
   }
 
   override def map[S](f: T => S): IterableSplitter[S] = new Mapped[S](f)
@@ -497,7 +497,7 @@ self =>
       val selfs = self.split
       val sizes = selfs.map(_.remaining)
       val thats = that.psplit(sizes: _*)
-      (selfs zip thats) map { p => p._1 zipParSeq p._2 }
+      (selfs zip thats) map { p => p._1.zipParSeq(p._2) }
     }
   }
 
@@ -519,7 +519,7 @@ self =>
       val thatrem = that.remaining
       val thisit = if (selfrem < thatrem) self.appendParIterable[U, SeqSplitter[U]](repetition[U](thiselem, thatrem - selfrem).splitter) else self
       val thatit = if (selfrem > thatrem) that.appendParSeq(repetition(thatelem, selfrem - thatrem).splitter) else that
-      val zipped = thisit zipParSeq thatit
+      val zipped = thisit.zipParSeq(thatit)
       zipped.split
     }
   }
@@ -576,7 +576,7 @@ self =>
   class RemainsIteratorMapped[S](f: T => S) extends Mapped[S](f) with SeqSplitter[S] {
     override def dup = super.dup.asInstanceOf[SeqSplitter[S]]
     override def split: Seq[SeqSplitter[S]] = super.split.asInstanceOf[Seq[SeqSplitter[S]]]
-    def psplit(sizes: Int*): Seq[SeqSplitter[S]] = self.psplit(sizes: _*).map { _ map f }
+    def psplit(sizes: Int*): Seq[SeqSplitter[S]] = self.psplit(sizes: _*).map { _.map(f) }
   }
 
   override def map[S](f: T => S): SeqSplitter[S] = new RemainsIteratorMapped(f)
@@ -615,7 +615,7 @@ self =>
   class RemainsIteratorZipped[S](ti: SeqSplitter[S]) extends Zipped[S](ti) with SeqSplitter[(T, S)] {
     override def dup = super.dup.asInstanceOf[SeqSplitter[(T, S)]]
     override def split: Seq[SeqSplitter[(T, S)]] = super.split.asInstanceOf[Seq[SeqSplitter[(T, S)]]]
-    def psplit(szs: Int*) = (self.psplit(szs: _*) zip that.psplit(szs: _*)) map { p => (p._1 zipParSeq p._2) }
+    def psplit(szs: Int*) = (self.psplit(szs: _*) zip that.psplit(szs: _*)) map { p => p._1.zipParSeq(p._2) }
   }
 
   override def zipParSeq[S](that: SeqSplitter[S]): SeqSplitter[(T, S)] = new RemainsIteratorZipped(that)
@@ -631,12 +631,12 @@ self =>
     }
     override def split: Seq[SeqSplitter[(U, S)]] = {
       val (thisit, thatit) = patchem
-      val zipped = thisit zipParSeq thatit
+      val zipped = thisit.zipParSeq(thatit)
       zipped.split
     }
     def psplit(sizes: Int*): Seq[SeqSplitter[(U, S)]] = {
       val (thisit, thatit) = patchem
-      val zipped = (thisit zipParSeq thatit)
+      val zipped = thisit.zipParSeq(thatit)
       zipped.psplit(sizes: _*)
     }
   }
@@ -654,7 +654,7 @@ self =>
     signalDelegate = self.signalDelegate
     private[this] val trio = {
       val pits = self.psplit(from, replaced, self.remaining - from - replaced)
-      (pits(0).appendParSeq[U, SeqSplitter[U]](patch)) appendParSeq pits(2)
+      (pits(0).appendParSeq[U, SeqSplitter[U]](patch)).appendParSeq(pits(2))
     }
     def hasNext = trio.hasNext
     def next() = trio.next()

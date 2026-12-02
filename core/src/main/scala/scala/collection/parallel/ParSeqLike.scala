@@ -62,7 +62,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     *            this sequence in the same order, `false` otherwise
     */
   override def equals(that: Any): Boolean = that match {
-    case that: ParSeq[Any] => (that eq this.asInstanceOf[AnyRef]) || (that canEqual this) && (this sameElements that)
+    case that: ParSeq[Any] => (that eq this.asInstanceOf[AnyRef]) || (that.canEqual(this)) && (this.sameElements(that))
     case _                 => false
   }
 
@@ -139,7 +139,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     val realfrom = if (from < 0) 0 else from
     val ctx = new DefaultSignalling with AtomicIndexFlag
     ctx.setIndexFlag(Int.MaxValue)
-    tasksupport.executeAndWaitResult(new SegmentLength(p, 0, splitter.psplitWithSignalling(realfrom, length - realfrom)(1) assign ctx))._1
+    tasksupport.executeAndWaitResult(new SegmentLength(p, 0, splitter.psplitWithSignalling(realfrom, length - realfrom)(1).assign(ctx)))._1
   }
 
   /** Returns the length of the longest prefix whose elements all satisfy some predicate.
@@ -197,7 +197,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     val realfrom = if (from < 0) 0 else from
     val ctx = new DefaultSignalling with AtomicIndexFlag
     ctx.setIndexFlag(Int.MaxValue)
-    tasksupport.executeAndWaitResult(new IndexWhere(p, realfrom, splitter.psplitWithSignalling(realfrom, length - realfrom)(1) assign ctx))
+    tasksupport.executeAndWaitResult(new IndexWhere(p, realfrom, splitter.psplitWithSignalling(realfrom, length - realfrom)(1).assign(ctx)))
   }
 
 
@@ -247,7 +247,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     val until = if (end >= length) length else end + 1
     val ctx = new DefaultSignalling with AtomicIndexFlag
     ctx.setIndexFlag(Int.MinValue)
-    tasksupport.executeAndWaitResult(new LastIndexWhere(p, 0, splitter.psplitWithSignalling(until, length - until)(0) assign ctx))
+    tasksupport.executeAndWaitResult(new LastIndexWhere(p, 0, splitter.psplitWithSignalling(until, length - until)(0).assign(ctx)))
   }
 
   def reverse: Repr = {
@@ -277,7 +277,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
       else {
         val ctx = new DefaultSignalling with VolatileAbort
         tasksupport.executeAndWaitResult(
-          new SameElements[S](splitter.psplitWithSignalling(offset, pt.length)(1) assign ctx, pt.splitter)
+          new SameElements[S](splitter.psplitWithSignalling(offset, pt.length)(1).assign(ctx), pt.splitter)
         )
       }
     case _ => seq.startsWith(that, offset)
@@ -287,7 +287,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     that match {
       case pthat: ParSeq[U] =>
         val ctx = new DefaultSignalling with VolatileAbort
-        length == pthat.length && tasksupport.executeAndWaitResult(new SameElements(splitter assign ctx, pthat.splitter))
+        length == pthat.length && tasksupport.executeAndWaitResult(new SameElements(splitter.assign(ctx), pthat.splitter))
       case _ => super.sameElements(that)
     }
   }
@@ -306,7 +306,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     else {
       val ctx = new DefaultSignalling with VolatileAbort
       val tlen = that.length
-      tasksupport.executeAndWaitResult(new SameElements[S](splitter.psplitWithSignalling(length - tlen, tlen)(1) assign ctx, that.splitter))
+      tasksupport.executeAndWaitResult(new SameElements[S](splitter.psplitWithSignalling(length - tlen, tlen)(1).assign(ctx), that.splitter))
     }
   }
 
@@ -335,7 +335,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
         tasksupport.executeAndWaitResult(tsk)
       }
       val copyend = new Copy[U, CC[U]](cfactory, pits(2))
-      tasksupport.executeAndWaitResult(((copystart parallel copymiddle) { _ combine _ } parallel copyend) { _ combine _ } mapResult {
+      tasksupport.executeAndWaitResult(((copystart.parallel(copymiddle)) { _.combine(_) }.parallel(copyend)) { _.combine(_) } mapResult {
         _.resultWithTaskSupport
       })
     } else patch_sequential(from, patch.seq, replaced)
@@ -418,7 +418,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
    */
   def corresponds[S](that: ParSeq[S])(p: (T, S) => Boolean): Boolean = {
     val ctx = new DefaultSignalling with VolatileAbort
-    length == that.length && tasksupport.executeAndWaitResult(new Corresponds(p, splitter assign ctx, that.splitter))
+    length == that.length && tasksupport.executeAndWaitResult(new Corresponds(p, splitter.assign(ctx), that.splitter))
   }
 
   def diff[U >: T](that: ParSeq[U]): Repr = diff(that.seq)
@@ -540,7 +540,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     @volatile var result: Combiner[U, This] = null
     def leaf(prev: Option[Combiner[U, This]]) = result = pit.reverse2combiner(reuse(prev, cbf()))
     protected[this] def newSubtask(p: SuperParIterator) = new Reverse(cbf, down(p))
-    override def merge(that: Reverse[U, This]) = result = that.result combine result
+    override def merge(that: Reverse[U, This]) = result = that.result.combine(result)
   }
 
   protected[this] class ReverseMap[S, That](f: T => S, pbf: () => Combiner[S, That], protected[this] val pit: SeqSplitter[T @uncheckedVariance])
@@ -548,7 +548,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
     @volatile var result: Combiner[S, That] = null
     def leaf(prev: Option[Combiner[S, That]]) = result = pit.reverseMap2combiner(f, pbf())
     protected[this] def newSubtask(p: SuperParIterator) = new ReverseMap(f, pbf, down(p))
-    override def merge(that: ReverseMap[S, That]) = result = that.result combine result
+    override def merge(that: ReverseMap[S, That]) = result = that.result.combine(result)
   }
 
   protected[this] class SameElements[U >: T](protected[this] val pit: SeqSplitter[T @uncheckedVariance], val otherpit: SeqSplitter[U @uncheckedVariance])
@@ -577,7 +577,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
       val pits = pit.splitWithSignalling
       for ((p, untilp) <- pits zip pits.scanLeft(0)(_ + _.remaining)) yield new Updated(pos - untilp, elem, pbf, p)
     }
-    override def merge(that: Updated[U, That]) = result = result combine that.result
+    override def merge(that: Updated[U, That]) = result = result.combine(that.result)
     override def requiresStrictSplitters = true
   }
 
@@ -596,7 +596,7 @@ extends ParIterableLike[T, CC, Repr, Sequential]
         new ParSeqLikeZip(sp, cf, pits(1), opits(1))
       )
     }
-    override def merge(that: ParSeqLikeZip[U, S, That]) = result = result combine that.result
+    override def merge(that: ParSeqLikeZip[U, S, That]) = result = result.combine(that.result)
   }
 
   protected[this] class Corresponds[S](corr: (T, S) => Boolean, protected[this] val pit: SeqSplitter[T @uncheckedVariance], val otherpit: SeqSplitter[S])

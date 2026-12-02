@@ -112,8 +112,8 @@ class ParArrayTest extends scala.collection.concurrent.ctries_old.Spec {
   @Test
   def `simple foreach`: Unit = {
     val buf = new java.util.concurrent.ArrayBlockingQueue[Int](10000)
-    ParArray((1 to 10000):_*).foreach(buf add _)
-    (1 to 10000).foreach(i => assert( buf contains i, "buf should have contained:" + i ))
+    ParArray((1 to 10000):_*).foreach(buf.add(_))
+    (1 to 10000).foreach(i => assert( buf.contains(i), "buf should have contained:" + i ))
   }
 
   @Test

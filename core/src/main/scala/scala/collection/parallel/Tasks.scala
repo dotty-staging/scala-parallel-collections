@@ -338,7 +338,7 @@ private[parallel] final class FutureTasks(executor: ExecutionContext) extends Ta
             firstTask <- firstFuture
             nextTask <- nextFuture
           } yield {
-            firstTask tryMerge nextTask.repr
+            firstTask.tryMerge(nextTask.repr)
             firstTask
           }
         } andThen {
@@ -405,9 +405,9 @@ trait ExecutionContextTasks extends Tasks {
     case _ => new FutureTasks(environment)
   }
 
-  def execute[R, Tp](task: Task[R, Tp]): () => R = driver execute task
+  def execute[R, Tp](task: Task[R, Tp]): () => R = driver.execute(task)
 
-  def executeAndWaitResult[R, Tp](task: Task[R, Tp]): R = driver executeAndWaitResult task
+  def executeAndWaitResult[R, Tp](task: Task[R, Tp]): R = driver.executeAndWaitResult(task)
 
   def parallelismLevel = driver.parallelismLevel
 }
